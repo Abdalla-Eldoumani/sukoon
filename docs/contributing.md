@@ -2,11 +2,17 @@
 
 ## Set up
 
-Follow Install in the [README](../README.md), then install the interface's packages:
+You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/), ffmpeg, and Node.js 22.13 or newer, and on Linux a C compiler (`build-essential`). The tests also use `espeak-ng`.
 
 ```bash
-npm --prefix web ci
+git clone https://github.com/abdalla-eldoumani/sukoon.git
+cd sukoon
+uv sync
+uv run python scripts/build_web.py
+uv run sukoon
 ```
+
+On Windows and Linux `uv sync` always takes the CUDA build of torch, so it downloads about 3 GB, card or no card. On Windows, run these in Git Bash.
 
 To work on the interface with live reload, run the server and Vite side by side, then open the address Vite prints. Vite passes `/api` through to the server.
 
@@ -32,7 +38,7 @@ Two halves. `sukoon/` is the Python package: the server, the job queue, and ever
 | `server/` | The app and its security middleware (`app.py`), what every route shares (`services.py`), the job view the interface sees (`views.py`), receiving uploads and checking new files (`uploads.py`), link fetch threads (`fetches.py`), and `routes/`, one module per area of the API |
 | `cli/` | The `sukoon` command (`main.py`), starting the server (`serve.py`), `clean` and `bench` (`clean.py`), `doctor.py` |
 
-`settings.py` holds the limits and the data folder; `errors.py` holds the two exceptions a job can end with (cancelled, or failed with a sentence for the user).
+`settings.py` holds the limits and the data folder, `errors.py` the exceptions a job can end with (cancelled, or failed with a sentence for the user), and `install.py` the commands that repair and update sukoon.
 
 ### `web/`
 
@@ -59,7 +65,7 @@ Components are `PascalCase.tsx` with a `.module.css` beside them; everything els
 | A theme's colours | its block in `web/styles/themes.css` |
 | The list of themes, their names and order | `web/lib/theme/themes.ts`, and the `ids` list in `web/public/theme.js` (a test checks they match) |
 | A sentence a link job fails with | `sukoon/links/messages.py`; which yt-dlp error maps to it is `explain()` in `sukoon/links/ytdlp.py` |
-| The sites links come from | `SITES` and `NAMES` in `sukoon/links/sites.py`, `REFUSED` in `messages.py`, the sites sentence in `DropWell.tsx`, and the README |
+| The sites links come from | `SITES` and `NAMES` in `sukoon/links/sites.py`, `REFUSED` in `messages.py`, and `docs/using.md` |
 | An output format | `AUDIO_FORMATS` in `sukoon/media/encode.py`, or the container tables in `sukoon/media/compat.py` |
 | A limit (size, length, queue) | `sukoon/settings.py` |
 | A model | `MODEL_FILES` and its pinned hash in `sukoon/separation/models.py` |
@@ -96,6 +102,24 @@ SUKOON_TEST_NETWORK=1 uv run pytest -q -m network   # one real link per site
 The interface tests run in jsdom with Testing Library; `app/a11y.test.tsx` runs axe-core on the main states.
 
 [behaviour.md](behaviour.md) names the test behind each failure case.
+
+Two scripts measure what the README says. Neither is a test, because their numbers are for reading:
+
+```bash
+uv run scripts/sync_check.py                        # how far a clip's sound moves; no model needed
+uv run python scripts/quality.py --preset fast      # how much music goes, with the real model
+```
+
+## A release
+
+The version is in `pyproject.toml`, `sukoon/__init__.py`, and `web/package.json`, and in the README's install command. Run `uv lock` after changing it.
+
+```bash
+uv run python scripts/build_web.py
+uv build --wheel                                    # dist/sukoon-0.1.0-py3-none-any.whl
+```
+
+Attach the wheel to a GitHub release tagged `v0.1.0`.
 
 ## Pull requests
 
