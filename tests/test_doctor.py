@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from sukoon.cli import doctor
+from sukoon.install import commands
 
 ALL_ENCODERS = "libmp3lame aac libopus libvorbis flac pcm_s24le libx264 libvpx-vp9"
 
@@ -115,7 +116,13 @@ def test_missing_torch_fails_with_install_command(settings, fake_path, monkeypat
     monkeypatch.setitem(sys.modules, "torch", None)
     code, text = run(settings)
     assert code == 1
-    assert "fix: uv sync" in text
+    assert "fix: run uv sync" in text
+
+
+def test_a_copy_that_is_not_a_clone_is_updated_as_a_tool(tmp_path):
+    repair, update = commands(tmp_path / "site-packages" / "sukoon")
+    assert "--reinstall" in repair
+    assert update == "uv tool upgrade sukoon"
 
 
 @pytest.mark.parametrize(
