@@ -128,11 +128,11 @@ def test_a_copy_that_is_not_a_clone_is_updated_as_a_tool(tmp_path):
 @pytest.mark.parametrize(
     ("version", "shown"), [(None, "not found on PATH"), ("v20.11.1", "v20.11.1")]
 )
-def test_node_older_than_22_or_missing_fails(settings, fake_path, cpu_torch, version, shown):
+def test_node_older_than_22_or_missing_is_a_note(settings, fake_path, cpu_torch, version, shown):
     with_ffmpeg(fake_path)
     if version:
         with_node(fake_path, version)
     code, text = run(settings)
-    assert code == 1
-    assert f"FAIL node       {shown}" in text
-    assert "YouTube links need Node.js 22 or newer" in text
+    assert code == 0
+    assert f"--   node       {shown}" in text
+    assert "note: YouTube links need Node.js 22 or newer" in text
