@@ -14,6 +14,7 @@ from sukoon.jobs.store import Store
 from sukoon.separation.worker import Worker, WorkerConfig
 from tests.conftest import BASE, fake_app, fixture_script
 from tests.test_api import upload, wait
+from tests.test_decode import cut_mp3
 
 RUNNING = {"decoding", "separating", "encoding"}
 END = {"done", "failed", "canceled", "interrupted"}
@@ -320,6 +321,13 @@ def test_open_folder_opens_only_the_outputs_folder(client, settings, monkeypatch
     monkeypatch.setattr(subprocess, "Popen", lambda args, **kw: opened.append(args))
     assert client.post("/api/library/open").status_code == 204
     assert opened == [["xdg-open", str(settings.home / "outputs")]]
+
+
+def test_a_file_cut_off_at_once_is_not_offered_again(client, corpus, tmp_path):
+    job = upload(client, cut_mp3(corpus, tmp_path, kept=1.5)).json()
+    failed = wait(client, job["id"], END)
+    assert failed["state"] == "failed"
+    assert failed["retryable"] is False
 
 
 def test_retry_returns_to_an_unanswered_confirm(client, corpus):
