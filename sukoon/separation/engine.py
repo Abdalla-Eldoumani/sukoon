@@ -1,7 +1,6 @@
 import errno
 import logging
 import os
-import shutil
 import tempfile
 import time
 from dataclasses import dataclass
@@ -62,12 +61,17 @@ class FakeEngine:
         sf.write(voice_wav, data * np.float32(0.5), rate, subtype="FLOAT")
 
 
+# audio-separator turns anything louder than this down, and doesn't turn it back up.
+LOUDEST = 0.9
+
+
 class AudioSeparatorEngine:
     """Wraps audio-separator. Only ever handed a model path that passed the hash check."""
 
     def __init__(self, models_dir: Path, files: tuple[ModelFile, ...] = MODEL_FILES) -> None:
         self.models_dir = models_dir
         self.files = files
+        self.preset: Preset = "best"
         self.model: Path | None = None
         # In the data folder's work area, which every start clears, so a killed worker's
         # folder doesn't outlive the next start.
@@ -83,11 +87,14 @@ class AudioSeparatorEngine:
         if self.model is None:
             raise RuntimeError("prepare() must run before separate()")
         sep = Separator(
-            log_level=logging.WARNING,
+            log_level=logging.ERROR,
             output_dir=str(self.scratch),
             model_file_dir=str(self.models_dir),
             output_format="WAV",
             output_single_stem="Vocals",
+            normalization_threshold=LOUDEST,
+            # The other writer rounds to 16 bits, which would be hiss in a quiet voice.
+            use_soundfile=True,
         )
         if force_cpu:
             import torch
@@ -100,6 +107,7 @@ class AudioSeparatorEngine:
     def prepare(self, preset: Preset, device: DevicePreference) -> None:
         # Hashed before every first load in this process; a swapped file never reaches torch.
         self.model = verify_preset(self.models_dir, preset, self.files)
+        self.preset = preset
         self.cpu = self._separator(force_cpu=True) if device == "cpu" else None
         self.gpu = None if device == "cpu" else self._separator(force_cpu=False)
 
@@ -110,8 +118,16 @@ class AudioSeparatorEngine:
             sep = self.cpu
         else:
             sep = self.gpu
+        # Each minute is separated by itself, so any scaling left in the result would make the
+        # voice louder and quieter from minute to minute. The gain is applied here, where it is
+        # known and can be divided out again.
+        mixture, rate = sf.read(mixture_wav, dtype="float32", always_2d=True)
+        peak = float(np.abs(mixture).max())
+        gain = min(1.0, LOUDEST / peak) if peak else 1.0
+        scaled = self.scratch / "mixture.wav"
+        sf.write(scaled, mixture * np.float32(gain), rate, subtype="FLOAT")
         try:
-            names = sep.separate(str(mixture_wav))
+            names = sep.separate(str(scaled))
         except Exception as exc:
             if sep is self.gpu and _is_cuda_oom(exc):
                 _empty_cuda_cache()
@@ -121,7 +137,12 @@ class AudioSeparatorEngine:
         produced = Path(names[0])
         if not produced.is_absolute():
             produced = self.scratch / produced
-        shutil.move(produced, voice_wav)
+        # What an MDX model such as Fast returns is also multiplied by the peak it was given.
+        if self.preset == "fast" and peak:
+            gain *= peak * gain
+        voice, rate = sf.read(produced, dtype="float32", always_2d=True)
+        sf.write(voice_wav, voice / np.float32(gain), rate, subtype="FLOAT")
+        produced.unlink()
 
 
 def _is_cuda_oom(exc: BaseException) -> bool:
