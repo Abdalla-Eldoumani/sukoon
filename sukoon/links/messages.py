@@ -1,6 +1,7 @@
 """What a link job says when it can't be fetched: what happened and what to do."""
 
-UPDATE = "uv lock --upgrade-package yt-dlp --upgrade-package yt-dlp-ejs && uv sync"
+from sukoon.install import UPDATE
+
 REFUSED = (
     "sukoon takes links from YouTube, X, Facebook, Reddit, and SoundCloud. It also tries "
     "Instagram, TikTok, and Vimeo, which often turn it away. For anything else, download "
