@@ -479,7 +479,8 @@ def test_doctor_reads_the_node_major_version():
     assert node_major("") is None
 
 
-def test_doctor_notes_an_old_yt_dlp_with_the_update_command(settings):
+def test_doctor_notes_an_old_yt_dlp_with_the_update_command(settings, monkeypatch):
+    monkeypatch.setattr(doctor, "installed", lambda package: "2026.8.19")
     lines = []
     doctor.run(settings, out=lines.append, today=date(2027, 1, 1))
     text = "\n".join(lines)
