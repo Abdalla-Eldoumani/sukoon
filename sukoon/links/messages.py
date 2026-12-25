@@ -23,6 +23,10 @@ OUTDATED = (
     "yt-dlp couldn't read this {name} page. Its reader may be out of date, or {name} turned "
     "the request away. To update it, run: " + UPDATE
 )
+NO_NODE = (
+    "YouTube links need Node.js 22 or newer, and sukoon can't find it. Install it, start sukoon "
+    "again, then retry."
+)
 TURNED_AWAY = (
     "{name} turned the request away, as it does with many requests that don't come from a "
     "browser. Save the video another way and drop the file here."
