@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from sukoon.install import REPAIR
 from sukoon.settings import Settings
 
 if TYPE_CHECKING:
@@ -130,7 +131,7 @@ def clean(
 
 
 def missing_libraries(name: str | None) -> str:
-    return f"The separation libraries are not installed ({name}). Run: uv sync"
+    return f"The separation libraries are not installed ({name}). Run {REPAIR}."
 
 
 def ready_to_separate(models_dir: Path, preset: "Preset") -> bool:
