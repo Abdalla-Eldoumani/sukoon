@@ -229,7 +229,9 @@ class Runner:
             self.store.transition(job_id, state, eta=None)
         except JobError as exc:
             shutil.rmtree(out_dir, ignore_errors=True)
-            self.store.transition(job_id, "failed", error=str(exc), eta=None)
+            self.store.transition(
+                job_id, "failed", error=str(exc), eta=None, retryable=exc.retryable
+            )
         except Exception as exc:
             log.exception("job %s failed", job_id)
             shutil.rmtree(out_dir, ignore_errors=True)
