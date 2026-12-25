@@ -24,10 +24,6 @@ from sukoon.settings import Settings
 SECONDS = 30
 
 
-def loudness(sound: np.ndarray) -> float:
-    return float(np.sqrt(np.mean(sound.mean(axis=1) ** 2)))
-
-
 def compare(sound: np.ndarray, voice: np.ndarray) -> tuple[float, float]:
     """The voice in a recording, in dB: its clarity (SI-SDR), and its level against the original."""
     a, b = sound.mean(axis=1), voice.mean(axis=1)
@@ -55,7 +51,7 @@ def main() -> int:
         folder = Path(name)
         voice = stereo(speech(SECONDS, folder))
         beat = music(SECONDS)
-        beat *= loudness(voice) / loudness(beat)
+        beat *= np.sqrt(np.mean(voice**2) / np.mean(beat**2))
         print(f"{'':<18}{'clarity before':>16}{'after':>10}{'voice level':>14}")
         for label, scale in (("speech over music", 1.0), ("20 dB quieter", 0.1)):
             sf.write(folder / "mix.wav", scale * (voice + beat), SR, subtype="FLOAT")
