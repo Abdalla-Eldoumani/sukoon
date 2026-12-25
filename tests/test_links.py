@@ -204,6 +204,13 @@ def test_each_yt_dlp_failure_becomes_a_sentence(message, family, expected):
     assert explain(message, family) == expected
 
 
+@pytest.mark.parametrize("message", ["Requested format is not available", "nsig extraction failed"])
+def test_a_youtube_link_without_node_says_what_it_needs(monkeypatch, message):
+    monkeypatch.setenv("PATH", "")
+    assert "need Node.js 22" in explain(f"ERROR: [youtube] abc: {message}", "youtube")
+    assert "need Node.js" not in explain(f"ERROR: [vimeo] 1: {message}", "vimeo")
+
+
 def test_a_geo_block_is_a_region_sentence_whatever_its_wording():
     assert explain("ERROR: [youtube] abc: blocked", "youtube", geo=True) == REGION
 
