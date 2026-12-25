@@ -112,7 +112,7 @@ uv run python scripts/quality.py --preset fast      # how much music goes, with 
 
 ## A release
 
-The version is in `pyproject.toml`, `sukoon/__init__.py`, and `web/package.json`, and in the README's install command. Run `uv lock` after changing it.
+The version is in `pyproject.toml`, `sukoon/__init__.py`, and `web/package.json`. Run `uv lock` after changing it.
 
 ```bash
 uv run python scripts/build_web.py
