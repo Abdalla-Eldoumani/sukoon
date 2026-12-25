@@ -20,9 +20,30 @@ describe('ModelCard', () => {
     render(<ModelCard best={model()} fast={fast} onDownload={() => {}} />)
     expect(
       screen.getByText(
-        'Best, 913 MB, gives the cleaner result, and is also faster on a graphics card. Fast, 67 MB, always runs on the processor, for computers without one.',
+        'Best, 913 MB, gives the cleaner result, and is also faster on a graphics card. Fast, 67 MB, always runs on the processor.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('puts Fast first when there is only the processor to run on', async () => {
+    const onDownload = vi.fn()
+    render(<ModelCard best={model()} fast={fast} onDownload={onDownload} slow />)
+    const [first, second] = screen.getAllByRole('button')
+    expect(first).toHaveTextContent('Start with Fast (67 MB)')
+    expect(first).toHaveClass('btn-primary')
+    expect(second).toHaveTextContent('Download Best (913 MB)')
+    expect(second).toHaveClass('btn-quiet')
+    expect(screen.getByText(/Best will take hours on a long file/)).toBeInTheDocument()
+    await userEvent.click(first)
+    expect(onDownload).toHaveBeenLastCalledWith('fast', true)
+  })
+
+  it('retries the model that failed and offers the other one', async () => {
+    const onDownload = vi.fn()
+    render(<ModelCard best={model()} fast={{ ...fast, error: 'The disk is full.' }} onDownload={onDownload} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(onDownload).toHaveBeenLastCalledWith('fast', true)
+    expect(screen.getByRole('button', { name: 'Download Best (913 MB)' })).toBeInTheDocument()
   })
 
   it('shows bytes and speed while downloading', () => {
