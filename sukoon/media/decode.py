@@ -4,11 +4,13 @@ from pathlib import Path
 
 import soundfile as sf
 
-from sukoon.errors import JobError
+from sukoon.errors import FileError
 from sukoon.media import ffmpeg
 from sukoon.media.probe import Probe
 
 RATE = 44100
+# The shortest piece of a damaged file that's worth handing back, in seconds.
+SHORTEST = 3.0
 
 
 @dataclass(frozen=True)
@@ -84,9 +86,9 @@ def decode(
         frames = 0
     result = Decoded(frames, frames / RATE, expected)
     if frames == 0:
-        raise JobError("The audio in this file couldn't be decoded.")
-    if result.seconds < result.expected * 0.5:
-        raise JobError(
+        raise FileError("The audio in this file couldn't be decoded.")
+    if result.partial and result.seconds < SHORTEST:
+        raise FileError(
             f"The source file is damaged after {mmss(result.seconds)}, too early to be useful."
         )
     return result
