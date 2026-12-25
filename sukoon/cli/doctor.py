@@ -4,7 +4,7 @@ import shutil
 from collections.abc import Callable
 from datetime import date
 
-from sukoon.links.messages import UPDATE
+from sukoon.install import REPAIR, UPDATE
 from sukoon.media import tools
 from sukoon.separation import device, models
 from sukoon.settings import GB, Settings
@@ -70,13 +70,13 @@ def run(settings: Settings, out: Callable[[str], None] = print, today: date | No
 
     info = device.detect()
     if info.torch_version is None:
-        line(False, "torch", "not installed", "uv sync")
+        line(False, "torch", "not installed", f"run {REPAIR}")
     elif device.nvidia_gpu_present() and info.kind != "cuda":
         line(
             False,
             "torch",
             f"{info.torch_version}, device {info.label}: NVIDIA GPU present but torch has no CUDA",
-            "run uv sync, then update the NVIDIA driver if it still says CPU",
+            f"run {REPAIR}, then update the NVIDIA driver if it still says CPU",
         )
     else:
         line(True, "torch", f"{info.torch_version}, device {info.label}")
@@ -92,14 +92,14 @@ def run(settings: Settings, out: Callable[[str], None] = print, today: date | No
 
     ytdlp = installed("yt-dlp")
     if ytdlp is None:
-        line(False, "yt-dlp", "not installed", "uv sync")
+        line(False, "yt-dlp", "not installed", f"run {REPAIR}")
     else:
         age = age_in_days(ytdlp, today or date.today())
         fresh = age is not None and age < STALE_DAYS
         detail = f"{ytdlp}, {age} days old" if age is not None else ytdlp
         line(fresh or None, "yt-dlp", detail, f"links may fail as sites change; update: {UPDATE}")
     ejs = installed("yt-dlp-ejs")
-    line(ejs is not None, "yt-dlp-ejs", ejs or "not installed", "uv sync")
+    line(ejs is not None, "yt-dlp-ejs", ejs or "not installed", f"run {REPAIR}")
     node = tools.node_version()
     major = node_major(node or "")
     line(
