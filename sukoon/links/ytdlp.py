@@ -17,6 +17,7 @@ from sukoon.links.messages import (
     LIVE,
     LOGIN,
     NETWORK,
+    NO_NODE,
     OUTDATED,
     PLAYLIST,
     PRIVATE,
@@ -97,7 +98,11 @@ def explain(message: str, family: str, geo: bool = False) -> str:
     # The site answered with something other than its page; a newer yt-dlp reads it no better.
     if has("unexpected response"):
         return TURNED_AWAY.format(name=name)
-    if has("please report this issue", "unable to extract", "nsig", "signature", "challenge"):
+    unread = has("please report this issue", "unable to extract", "nsig", "signature", "challenge")
+    no_node = family == "youtube" and shutil.which("node") is None
+    if no_node and (unread or has("format is not available")):
+        return NO_NODE
+    if unread:
         return OUTDATED.format(name=name)
     detail = message.removeprefix("ERROR: ").split(": ", 1)[-1].strip()
     return unexplained(detail)
