@@ -148,6 +148,15 @@ def _int(value: Any, default: int = 0) -> int:
         return default
 
 
+def _clock(value: Any) -> float:
+    """Seconds in an hh:mm:ss, or 0 for anything else."""
+    try:
+        hours, minutes, seconds = str(value).split(":")
+        return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+    except ValueError:
+        return 0.0
+
+
 def parse(raw: dict[str, Any]) -> Probe:
     fmt = raw.get("format", {})
     streams = []
@@ -155,6 +164,9 @@ def parse(raw: dict[str, Any]) -> Probe:
         tags = {k.lower(): v for k, v in s.get("tags", {}).items()}
         disp = s.get("disposition", {})
         frames = s.get("nb_frames") or s.get("nb_read_frames")
+        start = _float(s.get("start_time"))
+        # A track in an MKV has no duration, only a tag that says when it ends.
+        length = _float(s.get("duration")) or max(0.0, _clock(tags.get("duration")) - start)
         streams.append(
             Stream(
                 index=_int(s.get("index")),
@@ -162,8 +174,8 @@ def parse(raw: dict[str, Any]) -> Probe:
                 codec_name=str(s.get("codec_name", "")),
                 channels=_int(s.get("channels")),
                 sample_rate=_int(s.get("sample_rate")),
-                start_time=_float(s.get("start_time")),
-                duration=_float(s.get("duration")),
+                start_time=start,
+                duration=length,
                 language=tags.get("language"),
                 title=tags.get("title"),
                 default=bool(disp.get("default")),
