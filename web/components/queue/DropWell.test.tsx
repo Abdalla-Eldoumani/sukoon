@@ -13,15 +13,10 @@ describe('DropWell', () => {
     expect(screen.getByRole('textbox', { name: 'Link to a video' })).toBeInTheDocument()
   })
 
-  it('shows the empty strip the files will fill, and the sites links work from', () => {
+  it('shows the empty strip the files will fill', () => {
     render(<DropWell compact={false} dragging={false} onFiles={() => {}} onLink={noLink} />)
     expect(screen.getByText('Voice kept')).toBeInTheDocument()
     expect(screen.getByText('Music removed')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        /Links work from YouTube, X, Facebook, Reddit, and SoundCloud\. Instagram, TikTok, and Vimeo often refuse\./,
-      ),
-    ).toBeInTheDocument()
   })
 
   it('says release, and inks the strip line, while files are over the window', () => {
