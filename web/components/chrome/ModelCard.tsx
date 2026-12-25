@@ -10,18 +10,29 @@ interface Props {
   problem?: string | null
   /** False while another primary action is on screen, so there is only ever one. */
   primary?: boolean
+  /** Separation runs on the processor, which Best is slow on. */
+  slow?: boolean
 }
 
-export function ModelCard({ best, fast, onDownload, problem = null, primary = true }: Props) {
+export function ModelCard({ best, fast, onDownload, problem = null, primary = true, slow = false }: Props) {
   const busy = best.downloading ? best : fast.downloading ? fast : null
   const error = problem ?? best.error ?? fast.error
+  const failed = best.error ? 'best' : fast.error ? 'fast' : null
+  const first: Preset = failed ?? (slow ? 'fast' : 'best')
+  const second: Preset = first === 'best' ? 'fast' : 'best'
+  const start = (preset: Preset) => onDownload(preset, preset === 'fast')
+  const label = {
+    best: `Download Best (${megabytes(best.size)})`,
+    fast: `Start with Fast (${megabytes(fast.size)})`,
+  }
   return (
     <section className={styles.card} aria-label="Model download">
       <div className={styles.text}>
         <h2 className="title">The separation model downloads once</h2>
         <span className={`small ${styles.detail}`}>
-          Best, {megabytes(best.size)}, gives the cleaner result, and is also faster on a graphics card. Fast,{' '}
-          {megabytes(fast.size)}, always runs on the processor, for computers without one.
+          {slow
+            ? 'No graphics card is in use here, so Best will take hours on a long file. Start with Fast.'
+            : `Best, ${megabytes(best.size)}, gives the cleaner result, and is also faster on a graphics card. Fast, ${megabytes(fast.size)}, always runs on the processor.`}
         </span>
         {error && <span className={`small ${styles.error}`}>{error}</span>}
       </div>
@@ -37,15 +48,11 @@ export function ModelCard({ best, fast, onDownload, problem = null, primary = tr
         </div>
       ) : (
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={primary ? 'btn-primary' : 'btn-quiet'}
-            onClick={() => (fast.error && !best.error ? onDownload('fast', true) : onDownload('best', false))}
-          >
-            {error ? 'Retry' : `Download Best (${megabytes(best.size)})`}
+          <button type="button" className={primary ? 'btn-primary' : 'btn-quiet'} onClick={() => start(first)}>
+            {error ? 'Retry' : label[first]}
           </button>
-          <button type="button" className="btn-quiet" onClick={() => onDownload('fast', true)}>
-            Start with Fast ({megabytes(fast.size)})
+          <button type="button" className="btn-quiet" onClick={() => start(second)}>
+            {label[second]}
           </button>
         </div>
       )}
