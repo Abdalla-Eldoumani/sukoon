@@ -59,7 +59,7 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Queue' })).toBeNull()
   })
 
-  it('shows the model card while a job waits for its model', () => {
+  it('shows the model card, with the choice that suits the device, while a job waits for its model', async () => {
     serveHealth('CPU')
     render(<App />)
     act(() =>
@@ -68,7 +68,7 @@ describe('App', () => {
         models: [model(), model({ preset: 'fast', size: 66_762_490 })],
       }),
     )
-    expect(screen.getByRole('button', { name: 'Download Best (913 MB)' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start with Fast (67 MB)' })).toHaveClass('btn-primary'))
   })
 
   it('slides in only the rows that arrive after the page loaded', () => {
