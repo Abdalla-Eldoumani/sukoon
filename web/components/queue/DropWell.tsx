@@ -50,7 +50,7 @@ export function DropWell({ compact, dragging, onFiles, onLink, linkError = null 
         type="url"
         inputMode="url"
         aria-label="Link to a video"
-        placeholder={compact ? 'Paste a link' : 'Paste a link from YouTube, X, SoundCloud...'}
+        placeholder="Paste a link"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         aria-invalid={linkError ? true : undefined}
@@ -103,9 +103,6 @@ export function DropWell({ compact, dragging, onFiles, onLink, linkError = null 
           {link}
         </div>
         {error}
-        <p className={`small ${styles.sites}`}>
-          Links work from YouTube, X, Facebook, Reddit, and SoundCloud. Instagram, TikTok, and Vimeo often refuse.
-        </p>
       </div>
       <EmptyStrip dragging={dragging} />
       {picker}
