@@ -248,6 +248,7 @@ export function App() {
             onDownload={download}
             problem={downloadError}
             primary={rows.length > 0 && reviewing === null}
+            slow={health?.device === 'CPU'}
           />
         )}
         {rows.length > 0 && (
