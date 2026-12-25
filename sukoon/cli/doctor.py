@@ -103,7 +103,7 @@ def run(settings: Settings, out: Callable[[str], None] = print, today: date | No
     node = tools.node_version()
     major = node_major(node or "")
     line(
-        major is not None and major >= NODE_MAJOR,
+        (major is not None and major >= NODE_MAJOR) or None,
         "node",
         f"{node}" if node else "not found on PATH",
         f"YouTube links need Node.js {NODE_MAJOR} or newer: {tools.node_install_command()}",
