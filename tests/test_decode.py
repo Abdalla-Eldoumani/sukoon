@@ -3,7 +3,7 @@ import subprocess
 import pytest
 import soundfile as sf
 
-from sukoon.errors import Canceled, JobError
+from sukoon.errors import Canceled, FileError
 from sukoon.media.decode import decode
 from sukoon.media.probe import probe
 
@@ -53,13 +53,37 @@ def test_truncated_file_continues_with_what_decoded(corpus, tmp_path):
     assert 5.0 < result.seconds < 9.5
 
 
-def test_decode_under_half_the_duration_fails(corpus, tmp_path):
-    # WEBM keeps its duration up front, so a cut file still probes.
-    data = (corpus / "vp9-opus.webm").read_bytes()
-    short = tmp_path / "short.webm"
-    short.write_bytes(data[: len(data) // 3])
-    with pytest.raises(JobError, match="damaged after"):
-        decode(short, probe(short), 0, tmp_path / "m.wav", lambda f: None, never)
+def cut_mp3(corpus, tmp_path, kept):
+    """The start of a 30 second MP3, whose header still says 30 seconds."""
+    whole, cut = tmp_path / "whole.mp3", tmp_path / "cut.mp3"
+    speech = corpus / "speech-over-music-30s.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", speech, "-b:a", "128k", whole], check=True)
+    data = whole.read_bytes()
+    cut.write_bytes(data[: int(len(data) * kept / 30)])
+    return cut
+
+
+def test_a_file_cut_off_early_gives_what_is_there(corpus, tmp_path):
+    src = cut_mp3(corpus, tmp_path, kept=6)
+    result = decode(src, probe(src), 0, tmp_path / "m.wav", lambda f: None, never)
+    assert result.partial
+    assert 5.5 < result.seconds < 6.5
+
+
+def test_a_file_cut_off_at_once_fails_for_good(corpus, tmp_path):
+    src = cut_mp3(corpus, tmp_path, kept=1.5)
+    with pytest.raises(FileError, match="damaged after 00:01"):
+        decode(src, probe(src), 0, tmp_path / "m.wav", lambda f: None, never)
+
+
+def test_sound_that_starts_late_and_ends_early_is_not_damage(tmp_path):
+    src = tmp_path / "talk.mkv"
+    picture = ["-f", "lavfi", "-i", "color=d=12:s=64x64:r=5"]
+    sound = ["-itsoffset", "2", "-f", "lavfi", "-i", "sine=d=5"]
+    subprocess.run(["ffmpeg", "-v", "error", *picture, *sound, src], check=True)
+    result = decode(src, probe(src), 0, tmp_path / "m.wav", lambda f: None, never)
+    assert not result.partial
+    assert abs(result.seconds - 5) < 0.1
 
 
 def test_cancel_kills_the_decode(corpus, tmp_path):
