@@ -1,0 +1,72 @@
+name: release
+
+# A pushed version tag gets its wheel attached to its release, once the wheel has been installed on
+# its own and used. Started by hand from a branch, this does everything except attach it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag has to match every place that names the version
+        if: github.ref_type == 'tag'
+        run: |
+          set -x
+          version=${GITHUB_REF_NAME#v}
+          grep -x "version = \"$version\"" pyproject.toml
+          grep -x "__version__ = \"$version\"" sukoon/__init__.py
+          grep "\"version\": \"$version\"" web/package.json
+          grep "/$GITHUB_REF_NAME/sukoon-$version-py3-none-any.whl" README.md
+      - name: Install what the README asks for on Ubuntu, and espeak-ng for the tests
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg build-essential espeak-ng
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.21.0
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - run: npm --prefix web ci
+      - run: npm --prefix web test -- --run
+      - run: uv run python scripts/build_web.py
+      - run: uv build --wheel
+      - run: uv tool install --managed-python --python 3.12 --torch-backend=auto dist/*.whl
+      - run: sukoon doctor
+      # the lockfile doesn't reach an installed wheel, so this runs the real model with what uv picked
+      - name: Take the music out of a three-second video
+        run: |
+          cd "$RUNNER_TEMP"
+          espeak-ng -w voice.wav "Only the voice should be left of this."
+          ffmpeg -v error -f lavfi -i testsrc=d=3 -i voice.wav -f lavfi -i sine=330:d=3 -filter_complex amix clip.mp4
+          sukoon clean clip.mp4 --preset fast
+          ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 "clip (no music).mp4"
+      - name: Start it and load its page
+        run: |
+          sukoon --no-browser &
+          curl -sSf --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:8417/api/health
+          script=$(curl -sSf http://127.0.0.1:8417/ | grep -o '/assets/[^"]*\.js' | head -1)
+          # a file that isn't there gets the page and a 200, so look at what came back
+          curl -sSf -o "$RUNNER_TEMP/app.js" -w '%{content_type}\n' "http://127.0.0.1:8417$script" | grep javascript
+          kill $!
+      - name: Attach it to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -- *.whl > SHA256SUMS.txt
+          gh release view "$GITHUB_REF_NAME" ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "sukoon $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" ./*.whl SHA256SUMS.txt --clobber
