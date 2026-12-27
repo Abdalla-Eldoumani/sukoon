@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/), ffmpeg, and Node.js 22.13 or newer, and on Linux a C compiler (`build-essential`). The tests also use `espeak-ng`.
+You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/), ffmpeg, and Node.js 22.13 or newer, and on Linux a C compiler and Python's headers (`build-essential` and `python3-dev`). The tests also use `espeak-ng`.
 
 ```bash
 git clone https://github.com/abdalla-eldoumani/sukoon.git
@@ -112,14 +112,16 @@ uv run python scripts/quality.py --preset fast      # how much music goes, with 
 
 ## A release
 
-The version is in `pyproject.toml`, `sukoon/__init__.py`, and `web/package.json`. Run `uv lock` after changing it.
+The version is in `pyproject.toml`, `sukoon/__init__.py`, `web/package.json`, and the README's install command. Run `uv lock` after changing it.
+
+Then push a tag like `v0.1.0`, or make one with a new release on GitHub. The release workflow checks the tag against those four places, runs the tests, builds the wheel, installs it on its own, cleans a short clip and opens the page with it, and attaches it to the release. Started by hand from the Actions page it does the same and attaches nothing.
+
+To make the wheel here:
 
 ```bash
 uv run python scripts/build_web.py
 uv build --wheel                                    # dist/sukoon-0.1.0-py3-none-any.whl
 ```
-
-Attach the wheel to a GitHub release tagged `v0.1.0`.
 
 ## Pull requests
 
