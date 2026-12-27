@@ -16,7 +16,7 @@ It also tries Instagram, TikTok, and Vimeo. sukoon never signs in, and as of Oct
 
 You're responsible for having the right to the media you fetch, under each site's terms.
 
-Sites change their pages every few weeks. When a job says the reader may be out of date, or `sukoon doctor` says yt-dlp is more than 60 days old, run `uv tool upgrade sukoon`. That updates the reader and keeps the build of torch you have.
+Sites change their pages every few weeks. When a job says the reader may be out of date, or `sukoon doctor` says yt-dlp is more than 60 days old, run `uv tool upgrade sukoon`. That updates the reader and keeps the build of torch you have. It doesn't bring a newer sukoon. For that, run the README's install command again, which names the newest release.
 
 ## In the terminal
 
