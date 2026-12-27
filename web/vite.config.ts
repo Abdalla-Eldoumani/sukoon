@@ -11,7 +11,7 @@ export default defineConfig({
       '/api': { target: backend, changeOrigin: true, headers: { origin: backend } },
     },
   },
-  build: { outDir: 'dist', assetsInlineLimit: 0 },
+  build: { outDir: 'dist', assetsInlineLimit: 0, license: { fileName: 'licenses.md' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['test/setup.ts'],
