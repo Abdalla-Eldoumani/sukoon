@@ -8,10 +8,10 @@ The strip is the whole clip. What sukoon kept is above the line and what it took
 
 ## Install
 
-You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node](https://nodejs.org) 22.13 or newer, and ffmpeg. ffmpeg is `winget install Gyan.FFmpeg` on Windows and `brew install ffmpeg` on a Mac. On Ubuntu it's `sudo apt install ffmpeg build-essential`, because one of the packages has to be compiled there. Then these two commands build it and open it in your browser.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and ffmpeg. ffmpeg is `winget install Gyan.FFmpeg` on Windows and `brew install ffmpeg` on a Mac. On Ubuntu it's `sudo apt install ffmpeg build-essential`, because one of the packages has to be compiled there. Then these two commands install it and open it in your browser.
 
 ```bash
-uv tool install --python 3.12 --torch-backend=auto --no-sources git+https://github.com/Abdalla-Eldoumani/sukoon
+uv tool install --managed-python --python 3.12 --torch-backend=auto https://github.com/Abdalla-Eldoumani/sukoon/releases/download/v0.1.0/sukoon-0.1.0-py3-none-any.whl
 sukoon
 ```
 
